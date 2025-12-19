@@ -216,3 +216,21 @@ augroup END
 -- colorscheme
 ---------------------------------------------------------
 vim.cmd("colorscheme darcula")
+
+-- neoterm
+-- キーマッピング (Shift + T でトグル)
+vim.keymap.set('n', '<S-T>', ':Ttoggle<CR>', { silent = true })
+
+-- 設定値 (グローバル変数)
+vim.g.neoterm_default_mod = 'belowright'
+vim.g.neoterm_size = 20
+vim.g.neoterm_autoinsert = 1
+
+-- fern
+-- 隠しファイルを表示しない (1 = default hidden)
+-- ※ 変数名に # が含まれる場合は vim.g["..."] の形式を使います
+vim.g["fern#default_hidden"] = 1
+
+-- Ctrl + n でトグル表示
+-- :Fern . -reveal=% (現在のファイルを選択状態にする) -drawer (ドロワーモード) -width=40
+vim.keymap.set("n", "<C-n>", ":Fern . -reveal=% -drawer -toggle -width=40<CR>", { silent = true })
