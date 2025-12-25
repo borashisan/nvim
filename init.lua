@@ -84,95 +84,7 @@ require("packer").startup(function(use)
   use { "maxmellon/vim-jsx-pretty", ft = { "javascript", "javascript.jsx" } }
   use "yuezk/vim-js"
   use "mattn/emmet-vim"
-
-  use {
-    "zbirenbaum/copilot.lua",
-    event = "InsertEnter",
-    cmd = "Copilot",
-    requires = {
-      "copilotlsp-nvim/copilot-lsp",
-    },
-    config = function()
-      vim.g.copilot_nes_debounce = 500
-
-      require("copilot").setup({
-        suggestion = {
-          enabled = true,
-          auto_trigger = true,
-          keymap = {
-            accept = false,       -- ★ 組み込みの accept キーを無効化
-            accept_word = false,
-            accept_line  = false,
-            next   = false,
-            prev   = false,
-            dismiss = "<C-]>",    -- ここはお好み
-          },
-        },
-        panel = {
-          enabled = true,
-        },
-        nes = {
-          enabled = true,
-          auto_trigger = true,
-          keymap = {
-            -- NES 用のキーは一旦デフォルトのまま or 好きなキーに
-            accept_and_goto = false,
-            accept = false,
-            dismiss = "<Esc>",
-          },
-        },
-      })
-
-      require("copilot-lsp").setup({
-        nes = {
-          move_count_threshold = 3,
-        },
-      })
-    end,
-  }
-
-  -- Insertモード: NES があれば NES、なければ Copilot ゴースト、それもなければ普通の Tab
-  vim.keymap.set("i", "<Tab>", function()
-    local bufnr = vim.api.nvim_get_current_buf()
-
-    -- ① NES 優先
-    local ok_nes, nes = pcall(require, "copilot-lsp.nes")
-    if ok_nes and vim.b[bufnr].nes_state then
-      -- README系でよく見る「先頭にジャンプ or 適用＋末尾へ」のパターン
-      local _ = nes.walk_cursor_start_edit()
-        or (nes.apply_pending_nes() and nes.walk_cursor_end_edit())
-      return
-    end
-
-    -- ② インライン suggestion（ゴーストテキスト）
-    local ok_suggest, suggestion = pcall(require, "copilot.suggestion")
-    if ok_suggest and suggestion.is_visible() then
-      suggestion.accept()
-      return
-    end
-
-    -- ③ それ以外は普通の Tab
-    vim.api.nvim_feedkeys(
-      vim.api.nvim_replace_termcodes("<Tab>", true, false, true),
-      "n",
-      false
-    )
-  end, { silent = true })
-
-  -- Normalモード: NES があれば Tab で操作、なければ <C-i> 相当でフォールバック
-  vim.keymap.set("n", "<Tab>", function()
-    local bufnr = vim.api.nvim_get_current_buf()
-    local ok_nes, nes = pcall(require, "copilot-lsp.nes")
-
-    if ok_nes and vim.b[bufnr].nes_state then
-      local _ = nes.walk_cursor_start_edit()
-        or (nes.apply_pending_nes() and nes.walk_cursor_end_edit())
-      return nil
-    end
-
-    -- NES がないときは <C-i> として扱う（NES のドキュメントでもよくあるパターン）
-    return vim.api.nvim_replace_termcodes("<C-i>", true, false, true)
-  end, { expr = true, desc = "Accept Copilot NES suggestion or jump" })
+  use 'Exafunction/windsurf.vim'
 
   if packer_bootstrap then
     require("packer").sync()
@@ -234,3 +146,54 @@ vim.g["fern#default_hidden"] = 1
 -- Ctrl + n でトグル表示
 -- :Fern . -reveal=% (現在のファイルを選択状態にする) -drawer (ドロワーモード) -width=40
 vim.keymap.set("n", "<C-n>", ":Fern . -reveal=% -drawer -toggle -width=40<CR>", { silent = true })
+
+-- coc.nvim 設定
+-- noremap <C-t> <C-o>
+vim.keymap.set('n', '<C-t>', '<C-o>', { noremap = true })
+
+-- nmap <silent> <C-]> <Plug>(coc-definition)
+-- <Plug> を使用する場合は remap = true が必要です
+vim.keymap.set('n', '<C-]>', '<Plug>(coc-definition)', { silent = true, remap = true })
+
+-- nmap <silent> gr <Plug>(coc-references)
+vim.keymap.set('n', 'gr', '<Plug>(coc-references)', { silent = true, remap = true })
+
+
+-- vim-airline 設定
+-- let g:airline#extensions#tabline#enabled = 1
+-- 変数名に '#' が含まれる場合はブラケット記法を使います
+vim.g['airline#extensions#tabline#enabled'] = 1
+
+-- タブ切り替え設定 (Shift + 矢印)
+-- nmap <S-Left> <Plug>AirlineSelectPrevTab
+vim.keymap.set('n', '<S-Left>', '<Plug>AirlineSelectPrevTab', { remap = true })
+
+-- nmap <S-Right> <Plug>AirlineSelectNextTab
+vim.keymap.set('n', '<S-Right>', '<Plug>AirlineSelectNextTab', { remap = true })
+
+-- codeium
+vim.g.codeium_enabled = false
+
+-- fzf.vim の設定
+
+---- 1. Git管理下なら :GFiles、そうでなければ :Files を実行する関数
+--local function fzf_omni_files()
+--  -- git rev-parse は git status より軽量で、リポジトリ内かどうかの判定に適しています
+--  vim.fn.system('git rev-parse --is-inside-work-tree')
+--
+--  if vim.v.shell_error == 0 then
+--    vim.cmd('GFiles')
+--  else
+--    vim.cmd('Files')
+--  end
+--end
+
+-- 2. キーマッピングの登録
+-- vim.keymap.set({モード}, {キー}, {実行内容}, {オプション})
+local opts = { noremap = true, silent = true }
+
+-- Ctrl + p で Git判定付きファイル検索
+vim.keymap.set('n', '<C-p>', ':Files<CR>', opts)
+
+-- Ctrl + e で 履歴表示
+vim.keymap.set('n', '<C-e>', ':History<CR>', opts)
