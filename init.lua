@@ -197,3 +197,26 @@ vim.keymap.set('n', '<C-p>', ':Files<CR>', opts)
 
 -- Ctrl + e で 履歴表示
 vim.keymap.set('n', '<C-e>', ':History<CR>', opts)
+
+-- 1. カスタム Rg コマンドの定義
+vim.api.nvim_create_user_command('Rg', function(opts)
+  -- 実行するリサーチコマンドのベース
+  local command_fmt = 'rg --column --line-number --hidden --ignore-case --no-heading --color=always %s'
+  local initial_command = string.format(command_fmt, vim.fn.shellescape(opts.args))
+
+  -- プレビュー設定の構築
+  local preview_args
+  if opts.bang then
+    -- :Rg! の場合（画面上部に60%でプレビュー表示）
+    preview_args = vim.fn['fzf#vim#with_preview']({ options = '--delimiter : --nth 3..' }, 'up:60%')
+  else
+    -- :Rg の場合（右側に50%でプレビュー、初期状態は非表示、'?' でトグル）
+    preview_args = vim.fn['fzf#vim#with_preview']({ options = '--exact --delimiter : --nth 3..' }, 'right:50%:hidden', '?')
+  end
+
+  -- fzf#vim#grep を呼び出し
+  vim.fn['fzf#vim#grep'](initial_command, 1, preview_args, opts.bang)
+end, { bang = true, nargs = '*' })
+
+-- 2. キーマッピング (Ctrl + g)
+vim.keymap.set('n', '<C-g>', ':Rg<CR>', { noremap = true, silent = true })
